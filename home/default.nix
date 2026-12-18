@@ -17,6 +17,7 @@
     # discord is installed (with Vencord) by nixcord in ./discord.nix
     spotify
     fastfetch
+    telegram-desktop
     photocraft
   ];
 
