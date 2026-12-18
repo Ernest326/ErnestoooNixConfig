@@ -7,6 +7,7 @@
     ../../modules/users.nix
     ../../modules/audio.nix
     ../../modules/desktop-plasma.nix
+    ../../modules/desktop-hyprland.nix
     ../../modules/nvidia.nix
     ../../modules/gaming.nix
     ../../modules/dev.nix
