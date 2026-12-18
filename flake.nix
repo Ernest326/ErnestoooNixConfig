@@ -15,6 +15,13 @@
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.home-manager.follows = "home-manager";
     };
+
+    # Declarative Discord + Vencord (client mod and plugins)
+    nixcord = {
+      url = "github:4evy/nixcord";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.home-manager.follows = "home-manager";
+    };
   };
 
   outputs = { self, nixpkgs, home-manager, ... }@inputs:
@@ -33,7 +40,10 @@
               useUserPackages = true;
               backupFileExtension = "bak";
               extraSpecialArgs = { inherit inputs username; };
-              sharedModules = [ inputs.plasma-manager.homeModules.plasma-manager ];
+              sharedModules = [
+                inputs.plasma-manager.homeModules.plasma-manager
+                inputs.nixcord.homeModules.nixcord
+              ];
               users.${username} = import ./home;
             };
           }

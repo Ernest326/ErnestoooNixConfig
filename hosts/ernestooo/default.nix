@@ -10,6 +10,7 @@
     ../../modules/nvidia.nix
     ../../modules/gaming.nix
     ../../modules/dev.nix
+    ../../modules/windows-drives.nix
   ];
 
   networking.hostName = "ernestooo";

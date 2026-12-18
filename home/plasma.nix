@@ -9,6 +9,11 @@
       rows = 1;
     };
 
+    # Plasma 6.7+: switch virtual desktops independently on each monitor
+    # (System Settings > Virtual Desktops > "Switch desktops independently
+    # for each screen"). Meta+1-5 then only changes the active monitor.
+    configFile.kwinrc.Windows.PerOutputVirtualDesktops = true;
+
     shortcuts = {
       kwin = {
         "Switch to Desktop 1" = "Meta+1";

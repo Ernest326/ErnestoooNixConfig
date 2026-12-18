@@ -1,6 +1,6 @@
 { pkgs, username, ... }:
 {
-  imports = [ ./shell.nix ./plasma.nix ];
+  imports = [ ./shell.nix ./plasma.nix ./discord.nix ];
 
   home = {
     username = username;
@@ -15,8 +15,9 @@
 
   home.packages = with pkgs; [
     kdePackages.kate
-    discord
+    # discord is installed (with Vencord) by nixcord in ./discord.nix
     spotify
+    fastfetch
   ];
 
   programs.git.enable = true;

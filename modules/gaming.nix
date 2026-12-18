@@ -24,5 +24,15 @@
   environment.systemPackages = with pkgs; [
     mangohud
     protontricks
+    slimevr
   ];
+
+  # ALVR VR streaming server
+  programs.alvr = {
+    enable = true;
+    openFirewall = true;
+    package = pkgs.alvr; # optional override
+  };
+
+  services.udev.packages = [ pkgs.slimevr ]; #udev rules for SlimeVR
 }
