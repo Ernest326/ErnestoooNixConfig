@@ -8,6 +8,7 @@
     vscode
     claude-code
     btop
+    gh
 
     nodejs_26
     pnpm

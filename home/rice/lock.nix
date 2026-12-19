@@ -23,7 +23,7 @@ in
 
       label = [
         {
-          monitor = "DP-6";
+          monitor = ""; # every monitor
           text = "$TIME";
           font_family = s.font;
           font_size = 84;
@@ -33,7 +33,7 @@ in
           valign = "center";
         }
         {
-          monitor = "DP-6";
+          monitor = ""; # every monitor
           text = ''cmd[update:60000] date +"%A, %d %B"'';
           font_family = s.font;
           font_size = 16;
@@ -45,7 +45,7 @@ in
       ];
 
       input-field = [{
-        monitor = "DP-6";
+        monitor = ""; # every monitor
         size = "280, 46";
         outline_thickness = 1;
         rounding = 8;

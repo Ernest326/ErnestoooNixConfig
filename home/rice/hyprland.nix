@@ -21,6 +21,33 @@ let
     esac
   '';
 
+  sessionEnv = {
+    AQ_DRM_DEVICES = "/dev/dri/nvidia-dgpu:/dev/dri/amd-igpu"; # render on NVIDIA
+    __GLX_VENDOR_LIBRARY_NAME = "nvidia";
+    ELECTRON_OZONE_PLATFORM_HINT = "auto";
+    QT_QPA_PLATFORMTHEME = "kde"; # KDE apps use the Breeze Dark colours
+    XDG_MENU_PREFIX = "plasma-"; # Dolphin's "Open with" menu
+    XCURSOR_THEME = "Bibata-Modern-Classic";
+    XCURSOR_SIZE = "24";
+    HYPRCURSOR_SIZE = "24";
+  };
+
+  # Apps started with `uwsm app` get their environment from the systemd user
+  # session, so copy the session variables there first, then start the shell.
+  autostart = pkgs.writeShellScript "hyprland-autostart" ''
+    ${pkgs.dbus}/bin/dbus-update-activation-environment --systemd \
+      WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE \
+      ${lib.concatStringsSep " " (lib.attrNames sessionEnv)}
+
+    uwsm app -- swaybg -m fill -i ${wallpaper} &
+    uwsm app -- waybar &
+    uwsm app -- ${pkgs.hyprpolkitagent}/libexec/hyprpolkitagent &
+    uwsm app -- hypridle &
+    uwsm app -- nm-applet --indicator &
+    uwsm app -- wl-paste --watch cliphist store &
+    wait
+  '';
+
   luaList = xs: "{ " + lib.concatMapStringsSep ", " (x: ''"${x}"'') xs + " }";
 in
 {
@@ -37,17 +64,11 @@ in
     libnotify
   ];
 
-  # Environment for the Hyprland session only (Plasma is unaffected)
-  xdg.configFile."uwsm/env-hyprland".text = ''
-    export AQ_DRM_DEVICES=/dev/dri/nvidia-dgpu:/dev/dri/amd-igpu
-    export __GLX_VENDOR_LIBRARY_NAME=nvidia
-    export ELECTRON_OZONE_PLATFORM_HINT=auto
-    export QT_QPA_PLATFORMTHEME=kde
-    export XDG_MENU_PREFIX=plasma-
-    export XCURSOR_THEME=Bibata-Modern-Classic
-    export XCURSOR_SIZE=24
-    export HYPRCURSOR_SIZE=24
-  '';
+  # Environment for the Hyprland session only (Plasma is unaffected).
+  # Written for both login entries: "Hyprland (uwsm-managed)" reads the uwsm
+  # file; plain "Hyprland" gets the same values from hyprland.lua below.
+  xdg.configFile."uwsm/env-hyprland".text =
+    lib.concatStrings (lib.mapAttrsToList (k: v: "export ${k}=${v}\n") sessionEnv);
 
   wayland.windowManager.hyprland = {
     enable = true;
@@ -65,21 +86,23 @@ in
       ------------------
       ---- MONITORS ----
       ------------------
-      hl.monitor({ output = "HDMI-A-2", mode = "1920x1080@60",  position = "0x0",    scale = 1 })
-      hl.monitor({ output = "DP-6",     mode = "1920x1080@144", position = "1920x0", scale = 1 })
-      hl.monitor({ output = "HDMI-A-1", mode = "1920x1080@60",  position = "3840x0", scale = 1.333333 })
-      hl.monitor({ output = "",         mode = "preferred",     position = "auto",   scale = 1 })
+${lib.concatMapStrings (m: ''
+      hl.monitor({ output = "desc:${m.desc}", mode = "${m.mode}", position = "${m.position}", scale = ${m.scale} })
+'') s.monitors}      hl.monitor({ output = "", mode = "preferred", position = "auto-right", scale = 1 })
 
+      ---------------------
+      ---- ENVIRONMENT ----
+      ---------------------
+      -- Same values as ~/.config/uwsm/env-hyprland, so the plain "Hyprland"
+      -- login entry works too
+${lib.concatStrings (lib.mapAttrsToList (k: v: ''
+      hl.env("${k}", "${v}")
+'') sessionEnv)}
       -------------------
       ---- AUTOSTART ----
       -------------------
       hl.on("hyprland.start", function()
-          hl.exec_cmd("uwsm app -- swaybg -m fill -i ${wallpaper}")
-          hl.exec_cmd("uwsm app -- waybar")
-          hl.exec_cmd("uwsm app -- ${pkgs.hyprpolkitagent}/libexec/hyprpolkitagent")
-          hl.exec_cmd("uwsm app -- hypridle")
-          hl.exec_cmd("uwsm app -- nm-applet --indicator")
-          hl.exec_cmd("uwsm app -- wl-paste --watch cliphist store")
+          hl.exec_cmd("${autostart}")
       end)
 
       -----------------------
@@ -158,15 +181,18 @@ in
       ------------------------------------
       -- Monitor N owns workspaces (N-1)*5+1 .. N*5. Super+1-5 and
       -- Super+Scroll only ever act on the monitor that has focus.
-      local monitors   = ${luaList s.monitors}
+      local monitors   = ${luaList (map (m: m.desc) s.monitors)}
       local perMonitor = ${toString s.workspacesPerMonitor}
 
-      for i, name in ipairs(monitors) do
+      -- Persistent, so each monitor always has its 5 workspaces (the bar
+      -- shows them without needing to know any monitor names)
+      for i, desc in ipairs(monitors) do
           for slot = 1, perMonitor do
               hl.workspace_rule({
-                  workspace = tostring((i - 1) * perMonitor + slot),
-                  monitor   = name,
-                  default   = (slot == 1),
+                  workspace  = tostring((i - 1) * perMonitor + slot),
+                  monitor    = "desc:" .. desc,
+                  default    = (slot == 1),
+                  persistent = true,
               })
           end
       end
@@ -174,8 +200,8 @@ in
       local function base()
           local m = hl.get_active_monitor()
           if not m then return 0 end
-          for i, name in ipairs(monitors) do
-              if m.name == name then return (i - 1) * perMonitor end
+          for i, desc in ipairs(monitors) do
+              if m.description == desc then return (i - 1) * perMonitor end
           end
           return (#monitors + m.id) * perMonitor -- an unknown extra monitor
       end

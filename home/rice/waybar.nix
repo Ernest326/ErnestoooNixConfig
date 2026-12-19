@@ -28,11 +28,9 @@ in
       "hyprland/workspaces" = {
         all-outputs = false;
         format = "{icon}";
+        # Each monitor's workspaces are created by Hyprland (persistent
+        # workspace rules), so the bar just shows what exists per monitor
         format-icons = lib.genAttrs (map toString wsIds) (id: slotOf (lib.toInt id));
-        persistent-workspaces = lib.listToAttrs (lib.imap0 (i: mon: {
-          name = mon;
-          value = lib.range (i * n + 1) (i * n + n);
-        }) s.monitors);
       };
 
       clock = {

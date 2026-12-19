@@ -5,7 +5,14 @@
 
   # Monitors from left to right. Each one gets its own workspaces 1-5
   # (internally 1-5, 6-10 and 11-15).
-  monitors = [ "HDMI-A-2" "DP-6" "HDMI-A-1" ];
+  # Matched by make/model/serial ("desc"), not by connector name: the NVIDIA
+  # driver renumbers DisplayPort connectors (DP-6 one boot, DP-3 the next).
+  # Get these strings from `hyprctl monitors` (the "description" field).
+  monitors = [
+    { desc = "Samsung Electric Company S24B300 0x30323133"; mode = "1920x1080@60"; position = "0x0"; scale = "1"; }
+    { desc = "AOC 24G1WG4 0x00038C60"; mode = "1920x1080@144"; position = "1920x0"; scale = "1"; }
+    { desc = "UGD MD130FH 0x00202405"; mode = "1920x1080@60"; position = "3840x0"; scale = "1.333333"; }
+  ];
   workspacesPerMonitor = 5;
 
   # Dark slate monochrome (hex without '#')
