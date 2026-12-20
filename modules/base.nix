@@ -39,4 +39,6 @@
   console.keyMap = "uk";
 
   services.printing.enable = true;
+
 }
+

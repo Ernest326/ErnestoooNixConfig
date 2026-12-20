@@ -21,6 +21,7 @@
     fastfetch
     telegram-desktop
     photocraft
+    libreoffice
   ];
 
   programs.git.enable = true;

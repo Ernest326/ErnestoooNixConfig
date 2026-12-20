@@ -32,13 +32,33 @@ let
     HYPRCURSOR_SIZE = "24";
   };
 
+  # Settings for X11/XWayland apps (Steam, Unity, Electron, Java). Normal
+  # 96 DPI (DPI x 1024), plus the same theme, icons, cursor and font as the
+  # rest of the rice. Without this, KDE's xsettingsd advertised 1.35x DPI
+  # (from Plasma's monitor scale) and those apps rendered 35% too big.
+  xsettings = pkgs.writeText "xsettingsd-hyprland.conf" ''
+    Xft/DPI 98304
+    Gdk/UnscaledDPI 98304
+    Gdk/WindowScalingFactor 1
+    Xft/Antialias 1
+    Xft/Hinting 1
+    Xft/HintStyle "hintslight"
+    Xft/RGBA "rgb"
+    Net/ThemeName "adw-gtk3-dark"
+    Net/IconThemeName "Papirus-Dark"
+    Gtk/CursorThemeName "Bibata-Modern-Classic"
+    Gtk/CursorThemeSize 24
+    Gtk/FontName "${s.font} 10"
+  '';
+
   # Apps started with `uwsm app` get their environment from the systemd user
   # session, so copy the session variables there first, then start the shell.
   autostart = pkgs.writeShellScript "hyprland-autostart" ''
     ${pkgs.dbus}/bin/dbus-update-activation-environment --systemd \
-      WAYLAND_DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE \
+      WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE \
       ${lib.concatStringsSep " " (lib.attrNames sessionEnv)}
 
+    uwsm app -- ${pkgs.xsettingsd}/bin/xsettingsd -c ${xsettings} &
     uwsm app -- swaybg -m fill -i ${wallpaper} &
     uwsm app -- waybar &
     uwsm app -- ${pkgs.hyprpolkitagent}/libexec/hyprpolkitagent &
